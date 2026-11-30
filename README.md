@@ -29,7 +29,7 @@ Training data is used to fit the models, validation data is used for model selec
 ## Project Structure
 
 ```text
-AML_dataset/
+final_project_AML/
 ├── processed_dataset/
 │   ├── train/
 │   │   ├── cotton/
