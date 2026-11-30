@@ -45,7 +45,7 @@ AML_dataset/
 ├── knn.py
 ├── resnet18_best.pth
 ├── knn_pixels.joblib
-└── README_RESULT.md
+└── README.md
 ```
 
 ## Experiment 1 — Deep Learning (ResNet18)
