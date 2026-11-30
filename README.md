@@ -146,7 +146,7 @@ ResNet18 outperformed traditional KNN across all reported evaluation metrics, im
 Navigate to the project directory and activate the virtual environment:
 
 ```bash
-cd AML_dataset
+cd final_project_AML
 source .venv/bin/activate
 ```
 
