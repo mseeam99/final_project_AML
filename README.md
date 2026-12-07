@@ -4,7 +4,7 @@
 
 ## Overview
 
-This experiment compares supervised deep learning (ResNet18) with a traditional K-Nearest Neighbors (KNN) classifier using raw image pixels. Both models classify individual plant images as Cotton or Palmer weed using identical training, validation, and testing splits.
+This experiment compares supervised deep learning (ResNet18) with two traditional classifiers using raw image pixels: K-Nearest Neighbors (KNN) and logistic regression. All models classify individual plant images as Cotton or Palmer weed using identical training, validation, and testing splits.
 
 ## Dataset
 
@@ -17,7 +17,7 @@ The dataset consists of 4,286 individual plant images belonging to two classes: 
 | Testing | 300 | 450 | 750 |
 | **Total** | **1,727** | **2,559** | **4,286** |
 
-Training data is used to fit the models, validation data is used for model selection and hyperparameter tuning, and test data is reserved for final evaluation. Both models are evaluated on the same 750 test images.
+Training data is used to fit the models, validation data is used for model selection and hyperparameter tuning, and test data is reserved for final evaluation. All models are evaluated on the same 750 test images.
 
 ## Saved Models
 
@@ -25,6 +25,7 @@ Training data is used to fit the models, validation data is used for model selec
 |---|---|---|
 | ResNet18 | `resnet18_best.pth` | PyTorch checkpoint containing trained model weights |
 | Raw Pixels + KNN | `knn_pixels.joblib` | Fitted scikit-learn classifier storing labeled training features |
+| Raw Pixels + Logistic Regression | `logreg_pixels.joblib` | Fitted scikit-learn pipeline (standard scaler + logistic regression) |
 
 ## Project Structure
 
@@ -43,8 +44,10 @@ final_project_AML/
 │   └── README.md
 ├── deep_learning.py
 ├── knn.py
+├── logistic_regression.py
 ├── resnet18_best.pth
 ├── knn_pixels.joblib
+├── logreg_pixels.joblib
 └── README.md
 ```
 
@@ -126,20 +129,60 @@ Each plant image is resized to 64 × 64 RGB and flattened into a 12,288-dimensio
 
 The KNN classifier correctly classified 291 cotton images and 399 Palmer images, resulting in 60 incorrect predictions.
 
+## Experiment 3 — Logistic Regression (Raw Pixels)
+
+Each plant image is preprocessed exactly as in the KNN experiment: padded to a square, resized to 64 × 64 RGB, and flattened into a 12,288-dimensional feature vector. Features are standardized (zero mean, unit variance) using statistics from the training set only, and an L2-regularized logistic regression classifier is fit on the training set. The inverse regularization strength C is selected based on validation macro F1-score.
+
+### Hyperparameter Selection
+
+| C | Validation accuracy | Validation macro F1 |
+|---:|---:|---:|
+| 1e-6 | 0.8602 | 0.8421 |
+| **1e-5** | **0.9760** | **0.9752** |
+| 1e-4 | 0.9561 | 0.9549 |
+| 1e-3 | 0.9334 | 0.9322 |
+| 1e-2 | 0.9308 | 0.9295 |
+| 1e-1 | 0.9174 | 0.9163 |
+| 1 | 0.9055 | 0.9043 |
+
+**Selected C: 1e-5**
+
+Strong regularization works best: with 12,288 features and only 2,785 training images, weakly regularized models overfit.
+
+### Test Classification Report
+
+| Class / Average | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Cotton | 0.9425 | 0.9833 | 0.9625 | 300 |
+| Palmer | 0.9886 | 0.9600 | 0.9741 | 450 |
+| Macro average | 0.9655 | 0.9717 | 0.9683 | 750 |
+| Weighted average | 0.9701 | 0.9693 | 0.9694 | 750 |
+
+**Test accuracy: 96.93% (727/750)**
+
+### Confusion Matrix
+
+| Actual / Predicted | Cotton | Palmer |
+|---|---:|---:|
+| Cotton | 295 | 5 |
+| Palmer | 18 | 432 |
+
+The logistic regression classifier correctly classified 295 cotton images and 432 Palmer images, resulting in 23 incorrect predictions.
+
 ## Model Performance Comparison
 
-| Metric | Raw Pixels + KNN | ResNet18 |
-|---|---:|---:|
-| Validation accuracy | 87.88% | **100.00%** |
-| Test accuracy | 92.00% | **99.73%** |
-| Macro precision | 91.44% | **99.78%** |
-| Macro recall | 92.83% | **99.67%** |
-| Macro F1-score | 91.83% | **99.72%** |
-| Correct predictions | 690 | **748** |
-| Incorrect predictions | 60 | **2** |
-| Total test samples | 750 | 750 |
+| Metric | Raw Pixels + KNN | Raw Pixels + Logistic Regression | ResNet18 |
+|---|---:|---:|---:|
+| Validation accuracy | 87.88% | 97.60% | **100.00%** |
+| Test accuracy | 92.00% | 96.93% | **99.73%** |
+| Macro precision | 91.44% | 96.55% | **99.78%** |
+| Macro recall | 92.83% | 97.17% | **99.67%** |
+| Macro F1-score | 91.83% | 96.83% | **99.72%** |
+| Correct predictions | 690 | 727 | **748** |
+| Incorrect predictions | 60 | 23 | **2** |
+| Total test samples | 750 | 750 | 750 |
 
-ResNet18 outperformed traditional KNN across all reported evaluation metrics, improving test accuracy by 7.73 percentage points and reducing classification errors by 96.67% on the existing test split.
+ResNet18 outperformed both traditional classifiers across all reported evaluation metrics. Among the raw-pixel methods, logistic regression outperformed KNN, improving test accuracy by 4.93 percentage points and reducing classification errors from 60 to 23.
 
 ## Reproducing the Experiments
 
@@ -180,11 +223,26 @@ Saved model:
 knn_pixels.joblib
 ```
 
+### Train and Evaluate Logistic Regression
+
+```bash
+python logistic_regression.py
+```
+
+Saved model:
+
+```text
+logreg_pixels.joblib
+```
+
+Like `knn.py`, the script also accepts `--features resnet` (requires `resnet18_best.pth`) or `--features dinov2` to fit logistic regression on learned embeddings instead of raw pixels.
+
 ## Evaluation Methodology
 
-- Both models use identical training, validation, and testing datasets.
+- All models use identical training, validation, and testing datasets.
 - ResNet18 learns model parameters exclusively from the training dataset.
 - KNN fits its classifier using labeled training feature vectors.
+- Logistic regression fits its feature scaler and weights exclusively on the training dataset.
 - Validation data is used for checkpoint selection and hyperparameter tuning.
 - Test data is reserved for final performance evaluation.
 - Evaluation metrics include accuracy, precision, recall, F1-score, and confusion matrices.
@@ -192,6 +250,7 @@ knn_pixels.joblib
 ## Limitations
 
 - The KNN experiment produced numerical matrix multiplication warnings. Although execution completed successfully, numerical correctness should be verified.
+- Several images share a source-image prefix and differ only by a crop suffix (e.g. `101_13-CH_1_..._506` to `_510`). Whether crops from the same source image or plant appear in more than one split has not been verified; such leakage would inflate validation and test scores for all models.
 - The independence of physical plants and pots across dataset splits has not yet been verified.
 - The reported performance reflects controlled greenhouse conditions and does not establish generalization to real-world agricultural environments.
 
@@ -200,10 +259,13 @@ knn_pixels.joblib
 | Experiment | Test accuracy | Macro F1-score |
 |---|---:|---:|
 | Raw Pixels + KNN | 92.00% | 91.83% |
+| Raw Pixels + Logistic Regression | 96.93% | 96.83% |
 | ResNet18 | 99.73% | 99.72% |
 | ResNet18 Embeddings + KNN | Pending | Pending |
 | DINOv2 Embeddings + KNN | Pending | Pending |
+| ResNet18 Embeddings + Logistic Regression | Pending | Pending |
+| DINOv2 Embeddings + Logistic Regression | Pending | Pending |
 
-The next stage of this project will compare feature representations extracted from the trained ResNet18 model and a pretrained DINOv2 foundation model using the same KNN classification methodology and dataset splits.
+The next stage of this project will compare feature representations extracted from the trained ResNet18 model and a pretrained DINOv2 foundation model using the same KNN and logistic regression (linear probe) methodologies and dataset splits.
 
 This comparison aims to evaluate the effectiveness of task-specific supervised representations against general-purpose foundation-model representations for plant classification.
