@@ -19,6 +19,45 @@ The dataset consists of 4,286 individual plant images belonging to two classes: 
 
 Training data is used to fit the models, validation data is used for model selection and hyperparameter tuning, and test data is reserved for final evaluation. All models are evaluated on the same 750 test images.
 
+## Data Leakage Verification
+
+To ensure that there are no identical images shared between the training, validation, and testing datasets, we developed a Python program named `check_data_leakage.py`.
+
+The program uses SHA-256 hashing of image pixel data to detect duplicate images across all three dataset splits, regardless of their filenames.
+
+To perform the verification, run:
+
+```bash
+python3 check_data_leakage.py
+```
+
+### Verification Results
+
+```text
+train: 2785 images
+valid: 751 images
+test: 750 images
+
+Train vs Valid
+Overlapping unique images: 0
+PASS
+
+Train vs Test
+Overlapping unique images: 0
+PASS
+
+Valid vs Test
+Overlapping unique images: 0
+PASS
+
+========== FINAL RESULT ==========
+PASS: No identical images across dataset splits.
+```
+
+### Conclusion
+
+All three comparisons passed successfully with zero overlapping images. These results confirm that there is no data leakage caused by identical images across the training, validation, and testing datasets. This ensures that no pixel-identical image used in one dataset split appears in another.
+
 ## Saved Models
 
 | Model | Saved file | Description |
@@ -45,6 +84,7 @@ final_project_AML/
 ├── deep_learning.py
 ├── knn.py
 ├── logistic_regression.py
+├── check_data_leakage.py
 ├── resnet18_best.pth
 ├── knn_pixels.joblib
 ├── logreg_pixels.joblib
@@ -196,7 +236,7 @@ source .venv/bin/activate
 Install the required dependencies:
 
 ```bash
-pip install torch torchvision scikit-learn numpy pillow joblib
+python -m pip install -r requirements.txt
 ```
 
 ### Train ResNet18
@@ -269,3 +309,5 @@ Like `knn.py`, the script also accepts `--features resnet` (requires `resnet18_b
 The next stage of this project will compare feature representations extracted from the trained ResNet18 model and a pretrained DINOv2 foundation model using the same KNN and logistic regression (linear probe) methodologies and dataset splits.
 
 This comparison aims to evaluate the effectiveness of task-specific supervised representations against general-purpose foundation-model representations for plant classification.
+
+
