@@ -193,7 +193,7 @@ source .venv/bin/activate
 Install the required dependencies:
 
 ```bash
-pip install torch torchvision scikit-learn numpy pillow joblib
+python -m pip install -r requirements.txt
 ```
 
 ### Train ResNet18
