@@ -1,4 +1,8 @@
-"""Logistic regression on raw pixels, trained ResNet18 features, or frozen DINOv2 features."""
+"""Logistic regression on raw pixels or on frozen embeddings (a linear probe).
+
+Embeddings come from the fine-tuned ResNet18 (resnet), the ImageNet-pretrained
+ResNet18 that never saw this dataset (resnet_imagenet), or DINOv2 (dinov2).
+"""
 import argparse
 from pathlib import Path
 
@@ -27,7 +31,7 @@ def square(image):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--features', choices=['pixels', 'resnet', 'dinov2'], default='pixels')
+    parser.add_argument('--features', choices=['pixels', 'resnet', 'resnet_imagenet', 'dinov2'], default='pixels')
     parser.add_argument('--batch-size', type=int, default=32)
     parser.add_argument('--max-iter', type=int, default=5000)
     args = parser.parse_args()
@@ -43,6 +47,10 @@ def main():
             encoder = models.resnet18(weights=None)
             encoder.fc = nn.Linear(encoder.fc.in_features, 2)
             encoder.load_state_dict(checkpoint['model_state_dict'])
+            encoder.fc = nn.Identity()  # 512-dimensional embedding
+        elif args.features == 'resnet_imagenet':
+            # Same initial weights as deep_learning.py, before any fine-tuning.
+            encoder = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
             encoder.fc = nn.Identity()  # 512-dimensional embedding
         else:
             # First run requires internet access to retrieve model and weights.
