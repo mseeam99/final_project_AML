@@ -4,7 +4,7 @@
 
 ## Overview
 
-This experiment compares supervised deep learning (ResNet18) with two traditional classifiers using raw image pixels: K-Nearest Neighbors (KNN) and logistic regression. All models classify individual plant images as Cotton or Palmer weed using identical training, validation, and testing splits.
+This experiment compares supervised deep learning (ResNet18) using both end-to-end fine-tuning and linear probing, with two traditional classifiers using raw image pixels: K-Nearest Neighbors (KNN) and logistic regression. All models classify individual plant images as Cotton or Palmer weed using identical training, validation, and testing splits.
 
 ## Dataset
 
@@ -63,6 +63,7 @@ All three comparisons passed successfully with zero overlapping images. These re
 | Model | Saved file | Description |
 |---|---|---|
 | ResNet18 | `resnet18_best.pth` | PyTorch checkpoint containing trained model weights |
+| ResNet18 Linear Probing | `resnet18_linear_probe_best.pth` | PyTorch checkpoint containing frozen backbone and trained linear head weights |
 | Raw Pixels + KNN | `knn_pixels.joblib` | Fitted scikit-learn classifier storing labeled training features |
 | Raw Pixels + Logistic Regression | `logreg_pixels.joblib` | Fitted scikit-learn pipeline (standard scaler + logistic regression) |
 
@@ -82,10 +83,12 @@ final_project_AML/
 │   │   └── palmer/
 │   └── README.md
 ├── deep_learning.py
+├── linear_probe.py
 ├── knn.py
 ├── logistic_regression.py
 ├── check_data_leakage.py
 ├── resnet18_best.pth
+├── resnet18_linear_probe_best.pth
 ├── knn_pixels.joblib
 ├── logreg_pixels.joblib
 └── README.md
@@ -131,7 +134,47 @@ Rows represent actual labels, and columns represent predicted labels.
 
 The model correctly classified all 450 Palmer images and 298 out of 300 cotton images, resulting in only two incorrect predictions.
 
-## Experiment 2 — Traditional KNN (Raw Pixels)
+## Experiment 2 — Deep Learning (ResNet18 Linear Probing)
+
+This experiment uses the same ImageNet-pretrained ResNet18 architecture, image preprocessing, data augmentation, and dataset splits as Experiment 1. Instead of end-to-end fine-tuning, the ResNet18 backbone is frozen and only the final linear classification layer (512 → 2) is trained. The best model checkpoint is selected based on validation macro F1-score.
+
+### Training Results
+
+| Training statistic | Value |
+|---|---:|
+| Epochs completed | 30 |
+| Best checkpoint epoch | 28 |
+| Final training loss | 0.0255 |
+| Final training accuracy | 99.35% |
+| Final validation loss | 0.0374 |
+| Final validation accuracy | 99.60% |
+| Final validation macro F1 | 0.9958 |
+
+The final training and validation statistics correspond to epoch 30, while the test results are obtained using the best checkpoint saved at epoch 28.
+
+### Test Classification Report
+
+| Class / Average | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Cotton | 0.9966 | 0.9900 | 0.9933 | 300 |
+| Palmer | 0.9934 | 0.9978 | 0.9956 | 450 |
+| Macro average | 0.9950 | 0.9939 | 0.9944 | 750 |
+| Weighted average | 0.9947 | 0.9947 | 0.9947 | 750 |
+
+**Test accuracy: 99.47% (746/750)**
+
+### Confusion Matrix
+
+Rows represent actual labels, and columns represent predicted labels.
+
+| Actual / Predicted | Cotton | Palmer |
+|---|---:|---:|
+| Cotton | 297 | 3 |
+| Palmer | 1 | 449 |
+
+The model correctly classified 297 cotton images and 449 Palmer images, resulting in four incorrect predictions.
+
+## Experiment 3 — Traditional KNN (Raw Pixels)
 
 Each plant image is resized to 64 × 64 RGB and flattened into a 12,288-dimensional feature vector. KNN uses cosine distance to measure similarity between images. The optimal K value is selected based on validation macro F1-score.
 
@@ -169,7 +212,7 @@ Each plant image is resized to 64 × 64 RGB and flattened into a 12,288-dimensio
 
 The KNN classifier correctly classified 291 cotton images and 399 Palmer images, resulting in 60 incorrect predictions.
 
-## Experiment 3 — Logistic Regression (Raw Pixels)
+## Experiment 4 — Logistic Regression (Raw Pixels)
 
 Each plant image is preprocessed exactly as in the KNN experiment: padded to a square, resized to 64 × 64 RGB, and flattened into a 12,288-dimensional feature vector. Features are standardized (zero mean, unit variance) using statistics from the training set only, and an L2-regularized logistic regression classifier is fit on the training set. The inverse regularization strength C is selected based on validation macro F1-score.
 
@@ -211,18 +254,18 @@ The logistic regression classifier correctly classified 295 cotton images and 43
 
 ## Model Performance Comparison
 
-| Metric | Raw Pixels + KNN | Raw Pixels + Logistic Regression | ResNet18 |
-|---|---:|---:|---:|
-| Validation accuracy | 87.88% | 97.60% | **100.00%** |
-| Test accuracy | 92.00% | 96.93% | **99.73%** |
-| Macro precision | 91.44% | 96.55% | **99.78%** |
-| Macro recall | 92.83% | 97.17% | **99.67%** |
-| Macro F1-score | 91.83% | 96.83% | **99.72%** |
-| Correct predictions | 690 | 727 | **748** |
-| Incorrect predictions | 60 | 23 | **2** |
-| Total test samples | 750 | 750 | 750 |
+| Metric | Raw Pixels + KNN | Raw Pixels + Logistic Regression | ResNet18 | ResNet18 Linear Probing |
+|---|---:|---:|---:| ---: |
+| Validation accuracy | 87.88% | 97.60% | **100.00%** | 99.60% |
+| Test accuracy | 92.00% | 96.93% | **99.73%** | 99.47% |
+| Macro precision | 91.44% | 96.55% | **99.78%** | 99.50% |
+| Macro recall | 92.83% | 97.17% | **99.67%** | 99.39% |
+| Macro F1-score | 91.83% | 96.83% | **99.72%** | 99.44% |
+| Correct predictions | 690 | 727 | **748** | 746 |
+| Incorrect predictions | 60 | 23 | **2** | 4 |
+| Total test samples | 750 | 750 | 750 | 750 |
 
-ResNet18 outperformed both traditional classifiers across all reported evaluation metrics. Among the raw-pixel methods, logistic regression outperformed KNN, improving test accuracy by 4.93 percentage points and reducing classification errors from 60 to 23.
+ResNet18 outperformed both traditional classifiers across all reported evaluation metrics. ResNet18 linear probing also outperformed both traditional classifiers, with two more test errors than end-to-end fine-tuning. Among the raw-pixel methods, logistic regression outperformed KNN, improving test accuracy by 4.93 percentage points and reducing classification errors from 60 to 23.
 
 ## Reproducing the Experiments
 
@@ -230,7 +273,7 @@ Navigate to the project directory and activate the virtual environment:
 
 ```bash
 cd final_project_AML
-source .venv/bin/activate
+source venv/bin/activate
 ```
 
 Install the required dependencies:
@@ -249,6 +292,18 @@ Saved model:
 
 ```text
 resnet18_best.pth
+```
+
+### Train ResNet18 with Linear Probing
+
+```bash
+python linear_probe.py --epochs 30
+```
+
+Saved model:
+
+```text
+resnet18_linear_probe_best.pth
 ```
 
 ### Train and Evaluate KNN
@@ -281,6 +336,7 @@ Like `knn.py`, the script also accepts `--features resnet` (requires `resnet18_b
 
 - All models use identical training, validation, and testing datasets.
 - ResNet18 learns model parameters exclusively from the training dataset.
+- ResNet18 linear probing freezes the ImageNet-pretrained backbone and trains only the linear classification head using the training dataset.
 - KNN fits its classifier using labeled training feature vectors.
 - Logistic regression fits its feature scaler and weights exclusively on the training dataset.
 - Validation data is used for checkpoint selection and hyperparameter tuning.
@@ -301,6 +357,7 @@ Like `knn.py`, the script also accepts `--features resnet` (requires `resnet18_b
 | Raw Pixels + KNN | 92.00% | 91.83% |
 | Raw Pixels + Logistic Regression | 96.93% | 96.83% |
 | ResNet18 | 99.73% | 99.72% |
+| ResNet18 Linear Probing | 99.47% | 99.44% |
 | ResNet18 Embeddings + KNN | Pending | Pending |
 | DINOv2 Embeddings + KNN | Pending | Pending |
 | ResNet18 Embeddings + Logistic Regression | Pending | Pending |
