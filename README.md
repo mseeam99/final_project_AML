@@ -273,6 +273,7 @@ Navigate to the project directory and activate the virtual environment:
 
 ```bash
 cd final_project_AML
+python3 -m venv .venv
 source venv/bin/activate
 ```
 
