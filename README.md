@@ -359,10 +359,6 @@ Like `knn.py`, the script also accepts `--features resnet` (requires `resnet18_b
 | Raw Pixels + Logistic Regression | 96.93% | 96.83% |
 | ResNet18 | 99.73% | 99.72% |
 | ResNet18 Linear Probing | 99.47% | 99.44% |
-| ResNet18 Embeddings + KNN | Pending | Pending |
-| DINOv2 Embeddings + KNN | Pending | Pending |
-| ResNet18 Embeddings + Logistic Regression | Pending | Pending |
-| DINOv2 Embeddings + Logistic Regression | Pending | Pending |
 
 The next stage of this project will compare feature representations extracted from the trained ResNet18 model and a pretrained DINOv2 foundation model using the same KNN and logistic regression (linear probe) methodologies and dataset splits.
 
