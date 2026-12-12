@@ -30,7 +30,7 @@ The dataset contains 4,286 individual plant images in PNG format, organized into
 ## Directory Structure
 
 ```text
-processed_dataset_AML/
+processed_dataset/
 ├── README.md
 ├── train/
 │   ├── cotton/
