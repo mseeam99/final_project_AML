@@ -92,7 +92,7 @@ final_project_AML/
 └── README.md
 ```
 
-## Experiment 1 — Deep Learning (ResNet18)
+## Experiment 1 — Deep Learning (ResNet18 Fine-Tuned)
 
 ResNet18 is a supervised convolutional neural network used for binary image classification. The best model checkpoint is selected based on validation macro F1-score.
 
