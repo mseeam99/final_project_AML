@@ -54,8 +54,6 @@ PASS
 PASS: No identical images across dataset splits.
 ```
 
-### Conclusion
-
 All three comparisons passed successfully with zero overlapping images. These results confirm that there is no data leakage caused by identical images across the training, validation, and testing datasets. This ensures that no pixel-identical image used in one dataset split appears in another.
 
 ## Saved Models
